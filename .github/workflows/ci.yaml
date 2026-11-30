@@ -24,7 +24,7 @@ on:
 
 jobs:
   build:
-    uses: rancher/prometheus-federator/.github/workflows/ci.yaml@c3031c2c1baaa7646532f1df5551ec1e88e881f9 # automation-core
+    uses: rancher/prometheus-federator/.github/workflows/ci.yaml@6e3a7f8b2a72c9fe490496a6811ab4e954a2cfbf # automation-core
     with:
       helm-version: 'v4.3.0'
       yq-checksum-amd64: ''
