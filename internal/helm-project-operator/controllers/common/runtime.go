@@ -57,7 +57,9 @@ type RuntimeOptions struct {
 
 	// ManagedChartRepoCAConfigMap is the name of a ConfigMap in the operator namespace that holds
 	// the private CA used to verify an https managed chart repository.
-	ManagedChartRepoCAConfigMap string `usage:"Name of a ConfigMap in the operator namespace containing the CA for an https managed chart repository" env:"MANAGED_CHART_REPO_CA_CONFIG_MAP"`
+	// name overrides the generated flag. Consecutive capitals in RepoCAConfigMap otherwise become
+	// --managed-chart-repo-caconfig-map, which the chart does not pass.
+	ManagedChartRepoCAConfigMap string `name:"managed-chart-repo-ca-config-map" usage:"Name of a ConfigMap in the operator namespace containing the CA for an https managed chart repository" env:"MANAGED_CHART_REPO_CA_CONFIG_MAP"`
 
 	// ProjectLabel is the label that identifies projects
 	// Note: this field is optional and ensures that ProjectHelmCharts auto-infer their spec.projectNamespaceSelector
