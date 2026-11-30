@@ -59,7 +59,7 @@ jobs:
           ref: ${{ needs.prepare_pr_info.outputs.head_sha }}
       - name: Build and push image
         id: build
-        uses: rancher/prometheus-federator/.github/actions/build-and-push-image@67377410d8d2b9507402e8c51bb8f39a36761d71 # automation-core
+        uses: rancher/prometheus-federator/.github/actions/build-and-push-image@6e3a7f8b2a72c9fe490496a6811ab4e954a2cfbf # automation-core
         with:
           image: ${{ env.IMAGE_NAME }}/helm-project-operator
           dockerfile: ./package/Dockerfile-helm-project-operator
@@ -92,7 +92,7 @@ jobs:
           ref: ${{ needs.prepare_pr_info.outputs.head_sha }}
       - name: Build and push image
         id: build
-        uses: rancher/prometheus-federator/.github/actions/build-and-push-image@67377410d8d2b9507402e8c51bb8f39a36761d71 # automation-core
+        uses: rancher/prometheus-federator/.github/actions/build-and-push-image@6e3a7f8b2a72c9fe490496a6811ab4e954a2cfbf # automation-core
         with:
           image: ${{ env.IMAGE_NAME }}
           dockerfile: ./package/Dockerfile-prometheus-federator
