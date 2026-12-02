@@ -449,5 +449,7 @@ var _ = Describe("E2E helm project operator tests", Ordered, Label("kubernetes")
 				})
 			})
 		})
+
+		registerManagedChartAuthSpecs()
 	})
 })
