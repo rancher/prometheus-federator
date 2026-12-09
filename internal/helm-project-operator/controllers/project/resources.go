@@ -49,7 +49,7 @@ func (h *handler) getHelmChart(projectID string, valuesContent string, projectHe
 	helmChart.SetLabels(common.GetHelmResourceLabels(projectID, projectHelmChart.Spec.HelmAPIVersion))
 	helmChart.SetAnnotations(map[string]string{
 		// ExternalHelmControllerName defaults to `helm-controller`, but can be customized
-		chart.ManagedBy: h.opts.ExternalHelmControllerName,
+		chart.AnnotationManagedBy: h.opts.ExternalHelmControllerName,
 	})
 	return helmChart
 }

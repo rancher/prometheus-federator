@@ -3,11 +3,12 @@ package main
 import (
 	"os"
 
-	helmcontrollercrd "github.com/k3s-io/helm-controller/pkg/crd"
+	helmcontrollercrds "github.com/k3s-io/helm-controller/pkg/crds"
 	lockercrd "github.com/rancher/prometheus-federator/internal/helm-locker/crd"
 	helmprojectcrds "github.com/rancher/prometheus-federator/internal/helm-project-operator/crd"
 	commoncrds "github.com/rancher/prometheus-federator/internal/helmcommon/pkg/crds"
 	"github.com/sirupsen/logrus"
+	"k8s.io/apimachinery/pkg/runtime"
 )
 
 func main() {
@@ -25,15 +26,20 @@ func main() {
 		),
 	)
 
-	depTracker := commoncrds.NewCRDTracker(
-		helmcontrollercrd.List(),
-	)
+	helmControllerCRDs, err := helmcontrollercrds.List()
+	if err != nil {
+		logrus.Fatal(err)
+	}
+	depObjs := make([]runtime.Object, 0, len(helmControllerCRDs))
+	for _, c := range helmControllerCRDs {
+		depObjs = append(depObjs, c)
+	}
 	logrus.Infof("Writing CRDS to %s", crdPath)
 	if err := commoncrds.WriteFiles(tracker, crdPath); err != nil {
 		logrus.Fatal(err)
 	}
 	logrus.Infof("Writing CRD dependencies to %s", depCrdPath)
-	if err := commoncrds.WriteFiles(depTracker, depCrdPath); err != nil {
+	if err := commoncrds.WriteObjects(depCrdPath, depObjs); err != nil {
 		logrus.Fatal(err)
 	}
 

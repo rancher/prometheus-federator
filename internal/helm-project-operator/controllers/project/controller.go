@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/k3s-io/helm-controller/pkg/controllers/chart"
 	k3shelmcontroller "github.com/k3s-io/helm-controller/pkg/generated/controllers/helm.cattle.io/v1"
 	helmlockercontroller "github.com/rancher/prometheus-federator/internal/helm-locker/generated/controllers/helm.cattle.io/v1alpha1"
 	v1alpha1 "github.com/rancher/prometheus-federator/internal/helm-project-operator/apis/helm.cattle.io/v1alpha1"
@@ -22,7 +21,7 @@ import (
 )
 
 var (
-	DefaultJobImage = chart.DefaultJobImage
+	DefaultJobImage = "rancher/klipper-helm:v0.14.0-build20261117"
 )
 
 type handler struct {
