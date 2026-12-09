@@ -30,6 +30,11 @@ func WriteFiles(
 	return writeFiles(crdDirpath, objs)
 }
 
+// WriteObjects writes the complete CRDs as shipped by the dependencies
+func WriteObjects(crdDirpath string, objs []runtime.Object) error {
+	return writeFiles(crdDirpath, objs)
+}
+
 func writeFiles(dirpath string, objs []runtime.Object) error {
 	if err := os.MkdirAll(dirpath, 0755); err != nil {
 		return err

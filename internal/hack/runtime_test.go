@@ -3,7 +3,6 @@ package hack_test
 import (
 	"testing"
 
-	helmcontrollercrd "github.com/k3s-io/helm-controller/pkg/crd"
 	"github.com/rancher/prometheus-federator/internal/hack"
 	lockercrd "github.com/rancher/prometheus-federator/internal/helm-locker/crd"
 	helmprojectcrds "github.com/rancher/prometheus-federator/internal/helm-project-operator/crd"
@@ -28,7 +27,6 @@ func TestFilterMissingCRDs(t *testing.T) {
 
 	crds := lockercrd.Required()
 	expectedCrds := helmprojectcrds.Required()
-	expectedCrds = append(expectedCrds, helmcontrollercrd.List()...)
 
 	client.EXPECT().Get(
 		gomock.Any(),
@@ -45,18 +43,6 @@ func TestFilterMissingCRDs(t *testing.T) {
 
 	client.EXPECT().Get(
 		gomock.Any(),
-		"helmcharts.helm.cattle.io",
-		gomock.Any(),
-	).Return(nil, apierrors.NewNotFound(schema.GroupResource{}, "blanket not found error"))
-
-	client.EXPECT().Get(
-		gomock.Any(),
-		"helmchartconfigs.helm.cattle.io",
-		gomock.Any(),
-	).Return(nil, apierrors.NewNotFound(schema.GroupResource{}, "blanket not found error"))
-
-	client.EXPECT().Get(
-		gomock.Any(),
 		"projecthelmcharts.helm.cattle.io",
 		gomock.Any(),
 	).Return(nil, apierrors.NewNotFound(schema.GroupResource{}, "blanket not found error"))
@@ -67,7 +53,7 @@ func TestFilterMissingCRDs(t *testing.T) {
 		return hack.CRDName(c)
 	})
 
-	require.Equal(t, expected, []string{"projecthelmcharts.helm.cattle.io", "helmcharts.helm.cattle.io", "helmchartconfigs.helm.cattle.io"})
+	require.Equal(t, expected, []string{"projecthelmcharts.helm.cattle.io"})
 }
 
 func TestFilterMissingCrdsUpgrade(t *testing.T) {
