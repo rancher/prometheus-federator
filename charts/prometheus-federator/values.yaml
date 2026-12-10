@@ -198,7 +198,7 @@ helmProjectOperator:
   cleanup:
     image:
       repository: rancher/kuberlr-kubectl
-      tag: v7.2.3
+      tag: v7.2.4
       pullPolicy: IfNotPresent
 
     ## Define which Nodes the Pods are scheduled on.
