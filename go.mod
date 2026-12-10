@@ -2,7 +2,7 @@ module github.com/rancher/prometheus-federator
 
 go 1.26.0
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 replace (
 	gopkg.in/yaml.v2 v2.2.2 => go.yaml.in/yaml/v2 v2.2.2
