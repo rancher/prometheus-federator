@@ -18,6 +18,20 @@
     "custom.regex",
     "gomod"
   ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Track the Go builder image set with ARG GO_IMAGE, the preset only finds Go image versions written in FROM lines. The builder has GOTOOLCHAIN=local, so it, and not the go.mod toolchain, is the Go the binary is built with",
+      "managerFilePatterns": [
+        "/(^|/)Dockerfile[^/]*$/"
+      ],
+      "matchStrings": [
+        "ARG[ \\t]+GO_IMAGE=(?<packageName>registry\\.(?:suse|rancher)\\.com/(?:bci/golang|rancher/appco-go)|registry\\.opensuse\\.org/opensuse/bci/golang):(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "go",
+      "datasourceTemplate": "golang-version"
+    }
+  ],
   "packageRules": [
     {
       "matchBaseBranches": [
