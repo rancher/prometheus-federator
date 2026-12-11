@@ -6,7 +6,7 @@ RUN make -C /helm
 FROM registry.suse.com/bci/golang:1.25
 
 ARG ARCH=amd64
-ENV KUBECTL_VERSION=v1.35.11
+ENV KUBECTL_VERSION=v1.35.12
 
 # Install dependencies
 RUN zypper -n install awk git docker curl wget nodejs sudo
