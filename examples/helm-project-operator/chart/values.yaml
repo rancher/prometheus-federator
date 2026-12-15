@@ -171,7 +171,7 @@ helmController:
   job:
     image:
       repository: rancher/klipper-helm
-      tag: v0.14.0-build20261117
+      tag: v0.14.2-build20261207
 
 helmLocker:
   enabled: true
