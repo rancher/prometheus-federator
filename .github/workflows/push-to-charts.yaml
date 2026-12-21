@@ -2,7 +2,7 @@ name: Push to rancher/charts
 
 on:
   release:
-    types: [published]
+    types: [ published ]
   workflow_dispatch:
     inputs:
       tag:
@@ -12,26 +12,68 @@ on:
 
 jobs:
   push-to-charts:
+    name: Push to rancher/charts
     runs-on: ubuntu-latest
-    container:
-      image: ghcr.io/rancher/ci-image/charts
+    # gero ships one tag per run; serialize duplicate runs for the same tag
+    # (e.g. a release event and a manual dispatch for it).
+    concurrency:
+      group: push-to-charts-${{ github.event.release.tag_name || inputs.tag }}
+      cancel-in-progress: false
     permissions:
       contents: read
       id-token: write
+    container:
+      image: ghcr.io/rancher/ci-image/charts
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: prometheus-federator
+          persist-credentials: false
 
-      - uses: rancher-eio/read-vault-secrets@0da85151ad1f19ed7986c41587e45aac1ace74b6 # v3
+      - name: Read GitHub App Credentials from Vault
+        if: github.repository == 'rancher/prometheus-federator'
+        uses: rancher-eio/read-vault-secrets@0da85151ad1f19ed7986c41587e45aac1ace74b6 # v3
         with:
           secrets: |
-            github/token/rancher--charts--pull_requests--write token | GH_TOKEN
+            secret/data/github/repo/${{ github.repository }}/github/app-credentials appId | APP_ID ;
+            secret/data/github/repo/${{ github.repository }}/github/app-credentials privateKey | PRIVATE_KEY
 
-      - name: Push chart update to rancher/charts
+      # Fetch a GitHub token scoped to just the charts repository
+      - name: Generate GitHub App Token
+        if: github.repository == 'rancher/prometheus-federator'
+        id: generate_token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ env.APP_ID }}
+          private-key: ${{ env.PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: |
+            charts
+
+      - name: Checkout charts repository
+        if: github.repository == 'rancher/prometheus-federator'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/charts
+          token: ${{ steps.generate_token.outputs.token }}
+          path: charts
+          # Allow making git push request later on
+          persist-credentials: true
+
+      - name: Install gero
+        uses: rancherlabs/dep-fetch/actions/sync-deps@8a6149811cd65a1a26cf738e1de1223a454020ab # v0.3.1
+        with:
+          config: prometheus-federator/.bin-deps.yaml
+
+      - name: Push updates to rancher/charts
+        if: github.repository == 'rancher/prometheus-federator'
         env:
-          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-          GH_TOKEN: ${{ env.GH_TOKEN }}
-          SOURCE_REPO: ${{ github.repository }}
-          PF_DIR: ${{ github.workspace }}
-          CHARTS_DIR: ${{ github.workspace }}/charts-repo
-        run: ./.github/workflows/push-to-charts/run-gha.sh
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          GH_TOKEN: ${{ steps.generate_token.outputs.token }}
+          GERO_BOT_USER: "${{ steps.generate_token.outputs.app-slug }}[bot]"
+          GERO_UPSTREAM: origin
+        run: |
+          export GERO_CONFIG="$RUNNER_TEMP/gero.yaml"
+          gero init --search "$GITHUB_WORKSPACE"
+          gero ci:ship prometheus-federator "$TAG"
