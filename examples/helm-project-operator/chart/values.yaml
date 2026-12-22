@@ -221,7 +221,7 @@ debugLevel: 0
 cleanup:
   image:
     repository: rancher/shell
-    tag: v0.9.1
+    tag: v0.9.2
     pullPolicy: IfNotPresent
 
   ## Define which Nodes the Pods are scheduled on.
