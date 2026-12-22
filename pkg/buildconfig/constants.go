@@ -3,6 +3,7 @@
 package buildconfig
 
 const (
+	HelmVersion                     = "v4.2.0"
 	K3sTestingMaxVersion            = "v1.36.6+k3s1"
 	K3sTestingMinVersion            = "v1.34.13+k3s1"
 	KuberlrVersion                  = "v8"
