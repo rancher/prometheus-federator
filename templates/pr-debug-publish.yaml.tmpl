@@ -29,7 +29,7 @@ jobs:
     steps:
       # Checkout the code at the head of the specified PR
       - name: Checkout the repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: <% action:actions/checkout@v7 %>
       - name: Get Pull Request Head SHA
         id: get_head_sha
         run: |
@@ -54,12 +54,12 @@ jobs:
     steps:
       # Checkout the code at the head of the specified PR
       - name: Checkout PR Head
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: <% action:actions/checkout@v7 %>
         with:
           ref: ${{ needs.prepare_pr_info.outputs.head_sha }}
       - name: Build and push image
         id: build
-        uses: rancher/prometheus-federator/.github/actions/build-and-push-image{{AUTOMATION_CORE_REF}}
+        uses: rancher/prometheus-federator/.github/actions/build-and-push-image@<% automationCore %>
         with:
           image: ${{ env.IMAGE_NAME }}/helm-project-operator
           dockerfile: ./package/Dockerfile-helm-project-operator
@@ -67,12 +67,10 @@ jobs:
             type=raw,value=pr-${{ inputs.pr_number }}-${{ needs.prepare_pr_info.outputs.head_sha_short }}
             type=raw,value=pr-${{ inputs.pr_number }}
           registry-password: ${{ secrets.GITHUB_TOKEN }}
-          yq-checksum-amd64: '{{YQ_CHECKSUM_AMD64}}'
-          yq-checksum-arm64: '{{YQ_CHECKSUM_ARM64}}'
 
       # SLSA attestation stays on the release branch (OIDC binding requirement)
       - name: Attest build provenance
-        uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4.1.1
+        uses: <% action:actions/attest-build-provenance@v4 %>
         with:
           subject-name: ${{ env.GHCR_REGISTRY }}/${{ env.IMAGE_NAME }}/helm-project-operator
           subject-digest: ${{ steps.build.outputs.digest }}
@@ -87,12 +85,12 @@ jobs:
     steps:
       # Checkout the code at the head of the specified PR
       - name: Checkout PR Head
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: <% action:actions/checkout@v7 %>
         with:
           ref: ${{ needs.prepare_pr_info.outputs.head_sha }}
       - name: Build and push image
         id: build
-        uses: rancher/prometheus-federator/.github/actions/build-and-push-image{{AUTOMATION_CORE_REF}}
+        uses: rancher/prometheus-federator/.github/actions/build-and-push-image@<% automationCore %>
         with:
           image: ${{ env.IMAGE_NAME }}
           dockerfile: ./package/Dockerfile-prometheus-federator
@@ -100,12 +98,10 @@ jobs:
             type=raw,value=pr-${{ inputs.pr_number }}-${{ needs.prepare_pr_info.outputs.head_sha_short }}
             type=raw,value=pr-${{ inputs.pr_number }}
           registry-password: ${{ secrets.GITHUB_TOKEN }}
-          yq-checksum-amd64: '{{YQ_CHECKSUM_AMD64}}'
-          yq-checksum-arm64: '{{YQ_CHECKSUM_ARM64}}'
 
       # SLSA attestation stays on the release branch (OIDC binding requirement)
       - name: Attest build provenance
-        uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4.1.1
+        uses: <% action:actions/attest-build-provenance@v4 %>
         with:
           subject-name: ${{ env.GHCR_REGISTRY }}/${{ env.IMAGE_NAME }}
           subject-digest: ${{ steps.build.outputs.digest }}
@@ -122,7 +118,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Comment on PR with image details
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        uses: <% action:actions/github-script@v9 %>
         env:
           meta-helm-project-operator: ${{ needs.build_dev_helm_project_operator.outputs.tags }}
           meta-prometheus-federator: ${{ needs.build_dev_prometheus_federator.outputs.tags }}
