@@ -2,6 +2,7 @@ rancherProjectMonitoringVersion: 0.6.8
 rancherMonitoringVersion : 107.2.2+up69.8.2-rancher.26
 k3sTestingMaxVersion: v1.33.13+k3s2
 k3sTestingMinVersion: v1.31.14+k3s1
+helmVersion: v3.19.5
 kuberlrVersion: v5
 
 # Dev use only
