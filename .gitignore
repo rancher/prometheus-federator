@@ -2,6 +2,7 @@
 /.cache
 /.vscode
 /bin
+/.dep-fetch
 /build
 !/cmd/prometheus-federator/fs/.gitkeep
 /cmd/prometheus-federator/fs/*
