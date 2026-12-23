@@ -1,0 +1,36 @@
+name: golangci-lint
+
+on:
+  pull_request:
+    paths-ignore:
+    - 'docs/**'
+    - '*.md'
+    - '.gitignore'
+    - 'CODEOWNERS'
+    - 'LICENSE'
+
+permissions:
+  contents: read
+
+jobs:
+  golangci:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: <% action:actions/checkout@v7 %>
+      - uses: <% action:actions/setup-go@v6 %>
+        with:
+          go-version: '<% goMinor %>'
+      - name: Install yq
+        uses: rancher/prometheus-federator/.github/actions/install-yq@<% automationCore %>
+      - name: Read the Helm version
+        id: helm
+        run: echo "version=$(yq '.helmVersion' build.yaml)" >> "$GITHUB_OUTPUT"
+      - name : Install helm
+        uses: <% action:azure/setup-helm@v5 %>
+        with:
+          version: ${{ steps.helm.outputs.version }}
+      - name: Package helm chart
+        run: ./scripts/build-chart && BUILD_TARGET=helm-project-operator ./scripts/build-chart
+      - name: golangci-lint
+        uses: <% action:golangci/golangci-lint-action@v9 %>

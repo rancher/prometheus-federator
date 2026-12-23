@@ -1,0 +1,158 @@
+name: "[prom-fed] ci"
+
+on:
+  workflow_call:
+  pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+      - '.gitignore'
+      - 'CODEOWNERS'
+      - 'LICENSE'
+      - 'Makefile'
+  push:
+    branches:
+      - main
+      - release/v[0-9]+.x
+      - release/v[0-9]+.[0-9]+.[0-9]+
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+      - '.gitignore'
+      - 'CODEOWNERS'
+      - 'LICENSE'
+
+permissions:
+  contents: read
+
+env:
+  CGO_ENABLED : 0
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        arch:
+          - x64
+          - arm64
+    runs-on: ${{ github.repository == 'rancher/prometheus-federator' && format('runs-on,image=ubuntu22-full-{1},runner=4cpu-linux-{1},run-id={0}', github.run_id, matrix.arch) || 'ubuntu-latest' }}
+    steps:
+      - uses: <% action:actions/checkout@v7 %>
+      - name : Set up Go
+        uses: <% action:actions/setup-go@v6 %>
+        with:
+          go-version: '<% goMinor %>'
+      - name: Install yq
+        uses: rancher/prometheus-federator/.github/actions/install-yq@<% automationCore %>
+      - name: Read the Helm version
+        id: helm
+        run: echo "version=$(yq '.helmVersion' build.yaml)" >> "$GITHUB_OUTPUT"
+      - name : Install helm
+        uses: <% action:azure/setup-helm@v5 %>
+        with:
+          version: ${{ steps.helm.outputs.version }}
+      - name: Run CI
+        run: make ci
+      # scripts/package tags the image with the commit, or the tag, so look it up
+      # instead of rebuilding the name here
+      - name: Find the image
+        id: image
+        run: |
+          image=$(docker images rancher/prometheus-federator --format '{{.Repository}}:{{.Tag}}' | head -n 1)
+          if [ -z "$image" ]; then
+            echo "::error::make ci did not build a rancher/prometheus-federator image"
+            exit 1
+          fi
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+      # Only what can be fixed fails the build. Accepted findings go in a .trivyignore
+      # at the root of the repository, with an expiry, e.g.
+      #   CVE-2026-12345 exp:2026-12-31
+      - name: Scan the image
+        uses: <% action:aquasecurity/trivy-action@v0 %>
+        with:
+          image-ref: ${{ steps.image.outputs.image }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+  # govulncheck also tells if our code can reach CVEs with UNKNOWN status
+  govulncheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: <% action:actions/checkout@v7 %>
+      - name : Set up Go
+        uses: <% action:actions/setup-go@v6 %>
+        with:
+          go-version-file: go.mod
+      - name: Run govulncheck
+        run: |
+          go version
+          go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+
+  chart-images:
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.images.outputs.images }}
+    steps:
+      - uses: <% action:actions/checkout@v7 %>
+      - name: Install yq
+        uses: rancher/prometheus-federator/.github/actions/install-yq@<% automationCore %>
+      # Every repository/tag pair in the values. 9999 is the placeholder for tags
+      # that scripts/package-helm fills in when packaging, so there is no such image.
+      - name: List the images
+        id: images
+        env:
+          VALUES: charts/prometheus-federator/values.yaml
+        run: |
+          images=$(yq -o=json -I=0 '[.. | select(tag == "!!map" and has("repository") and has("tag")) | select(.tag != "" and .tag != null and .tag != "9999") | .repository + ":" + .tag] | unique' "$VALUES")
+          echo "Images: $images"
+          echo "images=$images" >> "$GITHUB_OUTPUT"
+
+  # These images come from other projects/upstream
+  # they are reported as warnings instead of failing the build
+  scan-chart-images:
+    needs: chart-images
+    if: needs.chart-images.outputs.images != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.chart-images.outputs.images) }}
+    runs-on: ubuntu-latest
+    steps:
+      # an image that can't be scanned is reported below, it doesn't fail the build
+      - name: Scan ${{ matrix.image }}
+        continue-on-error: true
+        uses: <% action:aquasecurity/trivy-action@v0 %>
+        with:
+          image-ref: ${{ matrix.image }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: json
+          output: trivy.json
+          exit-code: '0'
+      - name: Report
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          if ! jq -e . trivy.json >/dev/null 2>&1; then
+            echo "### $IMAGE" >> "$GITHUB_STEP_SUMMARY"
+            echo "Could not be scanned, see the scan step." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning title=Chart image not scanned::$IMAGE could not be scanned, see the scan step"
+            exit 0
+          fi
+          count=$(jq '[.Results[]?.Vulnerabilities[]?] | length' trivy.json)
+          {
+            echo "### $IMAGE"
+            if [ "$count" -eq 0 ]; then
+              echo "No HIGH or CRITICAL vulnerabilities with a fix available."
+            else
+              echo "| Severity | Target | Package | Installed | Fixed | ID |"
+              echo "|---|---|---|---|---|---|"
+              jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? | "| \(.Severity) | \($t) | \(.PkgName) | \(.InstalledVersion) | \(.FixedVersion) | \(.VulnerabilityID) |"' trivy.json | sort -u
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$count" -gt 0 ]; then
+            echo "::warning title=Vulnerable chart image::$IMAGE has $count HIGH or CRITICAL vulnerabilities with a fix available, see the job summary"
+          fi
