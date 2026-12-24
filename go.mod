@@ -18,7 +18,7 @@ require (
 	github.com/k3s-io/helm-controller v0.17.11
 	github.com/novln/docker-parser v1.0.0
 	github.com/onsi/ginkgo/v2 v2.38.0
-	github.com/onsi/gomega v1.45.1
+	github.com/onsi/gomega v1.46.0
 	github.com/rancher/lasso v0.2.10
 	github.com/rancher/wrangler/v3 v3.8.1
 	github.com/samber/lo v1.53.0
